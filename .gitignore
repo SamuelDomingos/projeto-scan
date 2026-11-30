@@ -1,0 +1,24 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+.next/
+out/
+*.tsbuildinfo
+
+# Ambiente
+.env
+.env.local
+.env.*.local
+
+# Logs e temporários
+*.log
+coverage/
+.DS_Store
+
+# Docker
+pgdata/
+
+# OpenCode
+.opencode/cache/

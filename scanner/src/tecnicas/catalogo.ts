@@ -1,0 +1,112 @@
+import type { Tecnica } from "./tipos"
+
+export const TECNICAS: Tecnica[] = [
+  // Injeção
+  { id: "sqli", nome: "SQL Injection", classe: "INJECTION", cwe: "CWE-89", exige: ["url_param", "form_post"], ferramenta: "sqlmap", gate: "aggressive", custo: 3 },
+  { id: "sqli-blind", nome: "SQL Injection cega", classe: "INJECTION", cwe: "CWE-89", exige: ["url_param"], ferramenta: "sqlmap", gate: "aggressive", custo: 3 },
+  { id: "nosqli", nome: "NoSQL Injection", classe: "INJECTION", cwe: "CWE-943", exige: ["url_param"], ferramenta: "checks", custo: 2 },
+  { id: "ssti", nome: "Server-Side Template Injection", classe: "INJECTION", cwe: "CWE-1336", exige: ["url_param"], ferramenta: "checks", custo: 2 },
+  { id: "lfi", nome: "Local File Inclusion", classe: "INJECTION", cwe: "CWE-98", exige: ["url_param"], ferramenta: "checks", custo: 2 },
+  { id: "xxe", nome: "XML External Entity", classe: "INJECTION", cwe: "CWE-611", exige: ["html"], ferramenta: "checks", custo: 2 },
+  { id: "crlf", nome: "CRLF Injection", classe: "INJECTION", cwe: "CWE-93", exige: ["url_param"], ferramenta: "checks", custo: 1 },
+  { id: "command-injection", nome: "Command Injection", classe: "INJECTION", cwe: "CWE-78", exige: ["url_param", "form_post"], ferramenta: "commix", gate: "aggressive", custo: 3 },
+  { id: "ssrf", nome: "Server-Side Request Forgery", classe: "INJECTION", cwe: "CWE-918", exige: ["url_param"], ferramenta: "nuclei", gate: "aggressive", custo: 2 },
+
+  // XSS / cliente
+  { id: "xss-refletido", nome: "XSS refletido", classe: "XSS", cwe: "CWE-79", exige: ["url_param", "form_post"], ferramenta: "dalfox", gate: "aggressive", custo: 3 },
+  { id: "xss-armazenado", nome: "XSS armazenado", classe: "XSS", cwe: "CWE-79", exige: ["form_post", "credencial"], ferramenta: "stored-xss", gate: "aggressive", custo: 3 },
+  { id: "xss-dom", nome: "XSS DOM-based", classe: "XSS", cwe: "CWE-79", exige: ["url_param", "browser"], ferramenta: "chromium", gate: "aggressive", custo: 3 },
+  { id: "html-injection", nome: "HTML Injection", classe: "XSS", cwe: "CWE-80", exige: ["url_param"], ferramenta: "owner", gate: "aggressive", custo: 2 },
+  { id: "csrf", nome: "CSRF", classe: "CLIENTE", cwe: "CWE-352", exige: ["form_post", "credencial"], ferramenta: "csrf", gate: "aggressive", custo: 1 },
+  { id: "cors", nome: "CORS permissivo", classe: "CLIENTE", cwe: "CWE-942", exige: ["html"], ferramenta: "checks", custo: 1 },
+  { id: "clickjacking", nome: "Clickjacking", classe: "CLIENTE", cwe: "CWE-1021", exige: ["header"], ferramenta: "checks", custo: 1 },
+  { id: "open-redirect", nome: "Open Redirect", classe: "CLIENTE", cwe: "CWE-601", exige: ["url_param"], ferramenta: "checks", custo: 1 },
+  { id: "postmessage", nome: "PostMessage inseguro", classe: "CLIENTE", cwe: "CWE-345", exige: ["js"], ferramenta: "manual", manual: "Exige análise de listeners no bundle com contexto de janela." },
+
+  // Autenticação / sessão
+  { id: "default-login", nome: "Credenciais padrão", classe: "AUTH", cwe: "CWE-1392", exige: ["html"], ferramenta: "login+agente", custo: 2 },
+  { id: "session-cookie", nome: "Cookie de sessão fraco", classe: "AUTH", cwe: "CWE-614", exige: ["cookie"], ferramenta: "checks", custo: 1 },
+  { id: "jwt", nome: "JWT mal configurado", classe: "AUTH", cwe: "CWE-347", exige: ["header", "credencial"], ferramenta: "checks", custo: 2 },
+  { id: "logout-csrf", nome: "Logout CSRF", classe: "AUTH", cwe: "CWE-352", exige: ["credencial"], ferramenta: "manual", manual: "Exige testar logout por GET sem token em sessão válida." },
+  { id: "weak-id", nome: "Identificador previsível", classe: "AUTH", cwe: "CWE-330", exige: ["url_param"], ferramenta: "checks", custo: 1 },
+
+  // Controle de acesso
+  { id: "idor", nome: "IDOR / BOLA", classe: "ACESSO", cwe: "CWE-639", exige: ["credencial2", "url_param"], ferramenta: "idor", gate: "aggressive", custo: 2 },
+  { id: "mass-assignment", nome: "Mass Assignment", classe: "ACESSO", cwe: "CWE-915", exige: ["form_post"], ferramenta: "manual", manual: "Exige modelo do app (campo privilegiado conhecido) e escrita consentida." },
+  { id: "auth-bypass", nome: "Bypass de autorização", classe: "ACESSO", cwe: "CWE-285", exige: ["credencial2"], ferramenta: "manual", manual: "Exige comparar rotas administrativas entre as duas contas (IDOR cobre objeto, não rota)." },
+
+  // Servidor / infraestrutura
+  { id: "cve", nome: "CVE conhecida", classe: "SERVIDOR", exige: ["html"], ferramenta: "nuclei", custo: 2 },
+  { id: "exposed-files", nome: "Arquivos expostos", classe: "SERVIDOR", cwe: "CWE-538", exige: ["html"], ferramenta: "nuclei+ffuf", custo: 2 },
+  { id: "directory-listing", nome: "Directory listing", classe: "SERVIDOR", cwe: "CWE-548", exige: ["html"], ferramenta: "checks", custo: 1 },
+  { id: "admin-panel", nome: "Painel administrativo exposto", classe: "SERVIDOR", exige: ["html"], ferramenta: "nuclei", custo: 1 },
+  { id: "open-port", nome: "Serviço exposto", classe: "SERVIDOR", exige: ["porta"], ferramenta: "nmap", custo: 1 },
+  { id: "git-exposure", nome: "Metadados .git/.svn", classe: "SERVIDOR", cwe: "CWE-538", exige: ["html"], ferramenta: "nuclei", custo: 1 },
+  { id: "backup-files", nome: "Backups e arquivos temporários", classe: "SERVIDOR", cwe: "CWE-530", exige: ["html"], ferramenta: "ffuf", custo: 2 },
+  { id: "http-methods", nome: "Métodos HTTP perigosos", classe: "SERVIDOR", cwe: "CWE-650", exige: ["html"], ferramenta: "checks", custo: 1 },
+  { id: "host-header", nome: "Host header injection", classe: "SERVIDOR", cwe: "CWE-644", exige: ["header"], ferramenta: "checks", custo: 1 },
+  { id: "security-headers", nome: "Cabeçalhos de segurança", classe: "CONFIG", cwe: "CWE-693", exige: ["header"], ferramenta: "checks", custo: 1 },
+  { id: "sourcemap", nome: "Source map exposto", classe: "CONFIG", cwe: "CWE-540", exige: ["js"], ferramenta: "checks", custo: 1 },
+  { id: "secret-in-js", nome: "Segredo no JavaScript", classe: "DADOS", cwe: "CWE-798", exige: ["js"], ferramenta: "osint", custo: 1 },
+  { id: "graphql", nome: "GraphQL introspection", classe: "DADOS", cwe: "CWE-200", exige: ["graphql"], ferramenta: "checks", custo: 1 },
+  { id: "s3-bucket", nome: "Bucket S3 público", classe: "DADOS", cwe: "CWE-284", exige: ["bucket"], ferramenta: "osint", custo: 1 },
+  { id: "supabase-rls", nome: "Supabase RLS/PostgREST exposto", classe: "DADOS", cwe: "CWE-284", exige: ["js"], ferramenta: "supabase", gate: "aggressive", custo: 2 },
+  { id: "paywall", nome: "Conteúdo pago acessível sem compra", classe: "DADOS", cwe: "CWE-284", exige: ["js"], ferramenta: "negocio", gate: "aggressive", custo: 2 },
+  { id: "price-integrity", nome: "Integridade de preço no checkout", classe: "LOGICA", cwe: "CWE-472", exige: ["js"], ferramenta: "negocio", gate: "aggressive", custo: 2 },
+  { id: "security-txt", nome: "security.txt", classe: "CONFIG", cwe: "CWE-1059", exige: ["html"], ferramenta: "osint", custo: 1 },
+
+  // Upload / parsing
+  { id: "file-upload", nome: "Upload inseguro", classe: "INJECTION", cwe: "CWE-434", exige: ["upload"], ferramenta: "upload", gate: "aggressive", custo: 2 },
+  { id: "deserialization", nome: "Deserialização insegura", classe: "INJECTION", cwe: "CWE-502", exige: ["form_post"], ferramenta: "manual", manual: "Exige payload por linguagem; fora do allowlist atual." },
+  { id: "subdomain-takeover", nome: "Subdomain takeover", classe: "SERVIDOR", cwe: "CWE-16", exige: ["html"], ferramenta: "nuclei", custo: 2 },
+
+  // Lógica
+  { id: "race-condition", nome: "Race condition", classe: "LOGICA", exige: ["url_param"], ferramenta: "manual", manual: "Exige requisições concorrentes coordenadas; política não permite burst." },
+  { id: "business-logic", nome: "Falha de lógica de negócio", classe: "LOGICA", exige: ["form_post"], ferramenta: "manual", manual: "Exige fluxo de negócio documentado e conta de teste." },
+  { id: "price-manipulation", nome: "Manipulação de preço/quantidade", classe: "LOGICA", exige: ["form_post"], ferramenta: "manual", manual: "Exige fluxo de compra e conta de teste." },
+]
+
+/** Técnica da matriz → nome usado nas linhas de cobertura. */
+export const MAPA_COBERTURA: Record<string, string[]> = {
+  sqli: ["sqlmap"],
+  "sqli-blind": ["sqlmap"],
+  nosqli: ["nosqli"],
+  ssti: ["ssti"],
+  lfi: ["lfi"],
+  xxe: ["xxe"],
+  crlf: ["crlf"],
+  "command-injection": ["commix"],
+  "xss-refletido": ["dalfox"],
+  "xss-armazenado": ["stored-xss"],
+  "xss-dom": ["xss-dom"],
+  "html-injection": ["html-injection"],
+  csrf: ["csrf"],
+  idor: ["idor"],
+  "file-upload": ["upload"],
+  cors: ["cors"],
+  clickjacking: ["headers"],
+  "open-redirect": ["open-redirect"],
+  "security-headers": ["headers"],
+  "default-login": ["login"],
+  "session-cookie": ["cookies"],
+  "weak-id": ["weak-id"],
+  "http-methods": ["http-methods"],
+  "host-header": ["host-header"],
+  sourcemap: ["sourcemap"],
+  "secret-in-js": ["js-secrets"],
+  graphql: ["graphql"],
+  "s3-bucket": ["s3"],
+  "supabase-rls": ["supabase"],
+  paywall: ["paywall"],
+  "price-integrity": ["price-integrity"],
+  "security-txt": ["security.txt"],
+  cve: ["nuclei"],
+  "exposed-files": ["nuclei", "ffuf"],
+  "admin-panel": ["nuclei"],
+  "git-exposure": ["nuclei"],
+  "backup-files": ["ffuf"],
+  "directory-listing": ["directory-listing"],
+  "open-port": ["nmap"],
+  "subdomain-takeover": ["nuclei"],
+  "secret-scan": ["github-code-search"],
+}

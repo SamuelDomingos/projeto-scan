@@ -1,0 +1,415 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum DomainStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ScanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ScanMode {
+  LAB
+  REAL
+}
+
+enum FindingSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum FindingStatus {
+  OPEN
+  CONFIRMED
+  FALSE_POSITIVE
+  MITIGATED
+}
+
+enum AuditAction {
+  AUTH_LOGIN_SUCCESS
+  AUTH_LOGIN_FAILED
+  AUTH_LOGOUT
+  AUTH_REFRESH_SUCCESS
+  AUTH_REFRESH_FAILED
+  AUTH_REGISTER_SUCCESS
+  AUTH_PASSWORD_RESET_REQUESTED
+  AUTH_PASSWORD_RESET_COMPLETED
+  AUTH_EMAIL_CONFIRMATION_REQUESTED
+  AUTH_EMAIL_CONFIRMATION_COMPLETED
+  USER_PASSWORD_CHANGED
+  USER_UPDATED
+  USER_ROLE_CHANGED
+  DOMAIN_CREATED
+  DOMAIN_UPDATED
+  DOMAIN_ARCHIVED
+  DOMAIN_DELETED
+  SCAN_CREATED
+  SCAN_CANCELLED
+}
+
+enum AuditEntityType {
+  USER
+  DOMAIN
+  SCAN
+}
+
+enum AssetType {
+  DOMAIN
+  SUBDOMAIN
+  IP
+  PORT
+  URL
+  ENDPOINT
+  PARAMETER
+  TECHNOLOGY
+  SECRET
+}
+
+enum HypothesisStatus {
+  PENDING
+  RUNNING
+  CONFIRMED
+  REJECTED
+  SKIPPED
+}
+
+enum TestStatus {
+  OK
+  ERROR
+  TIMEOUT
+  BLOCKED
+}
+
+enum EvidenceKind {
+  HTTP
+  COMMAND
+  FILE
+  CALLBACK
+}
+
+model User {
+  id                String                 @id @default(uuid()) @db.Uuid
+  email             String                 @unique @db.VarChar(320)
+  emailConfirmedAt  DateTime?
+  passwordHash      String?
+  role              Role                   @default(MEMBER)
+  name              String?                @db.VarChar(120)
+  image             String?
+  active            Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  passwordResets    PasswordResetToken[]
+  refreshTokens     RefreshToken[]
+  auditLogs         AuditLog[]
+  domains           Domain[]
+  scans             Scan[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id            String    @id @default(uuid()) @db.Uuid
+  tokenHash     String    @unique
+  userId        String    @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId      String    @default(uuid()) @db.Uuid
+  replacedById  String?   @db.Uuid
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  userAgent     String?
+  ip            String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @db.Uuid
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action     AuditAction
+  entityType AuditEntityType?
+  entityId   String?          @db.Uuid
+  ip         String?          @db.VarChar(45)
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model Domain {
+  id                     String       @id @default(uuid()) @db.Uuid
+  userId                 String       @db.Uuid
+  user                   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                   String       @db.VarChar(253)
+  description            String?      @db.Text
+  status                 DomainStatus @default(ACTIVE)
+  authorizationConfirmed Boolean      @default(false)
+  authorizedAt           DateTime?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+  scans                  Scan[]
+
+  @@unique([userId, name])
+  @@index([userId, status])
+  @@map("domains")
+}
+
+model Scan {
+  id                     String      @id @default(uuid()) @db.Uuid
+  userId                 String      @db.Uuid
+  user                   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domainId               String      @db.Uuid
+  domain                 Domain      @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  label                  String?     @db.VarChar(120)
+  target                 String      @db.VarChar(253)
+  status                 ScanStatus  @default(QUEUED)
+  mode                   ScanMode    @default(LAB)
+  profile                String      @default("STANDARD") @db.VarChar(20)
+  authorizationConfirmed Boolean     @default(false)
+  authorizedIp           String?     @db.VarChar(45)
+  intensity              String      @default("standard") @db.VarChar(20)
+  authorizationExploit   Boolean     @default(false)
+  authorizationBusinessLogic Boolean @default(false)
+  scanType               String      @default("both") @db.VarChar(20)
+  egress                 String      @default("direct") @db.VarChar(40)
+  loginUser              String?     @db.VarChar(80)
+  loginPass              String?     @db.Text
+  loginUser2             String?     @db.VarChar(80)
+  loginPass2             String?     @db.Text
+  resumeFrom             String?     @db.VarChar(40)
+  resumeOf               String?     @db.Uuid
+  scopeNote              String?     @db.Text
+  score                  Int?
+  aiSummary              String?     @db.Text
+  aiModel                String?     @db.VarChar(80)
+  aiGeneratedAt          DateTime?
+  startedAt              DateTime?
+  finishedAt             DateTime?
+  queuedAt               DateTime    @default(now())
+  error                  String?     @db.Text
+  stats                  Json?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+  events                 ScanEvent[]
+  findings               Finding[]
+  assets                 Asset[]
+  observations           Observation[]
+  hypotheses             Hypothesis[]
+  testRuns               TestRun[]
+  evidences              Evidence[]
+  findingLinks           FindingLink[]
+  coverage               Coverage[]
+  /** Metas definidas pelo usuário para este scan (ex.: "acesso total do sistema"). */
+  goals                  Json?
+
+  @@index([userId, createdAt])
+  @@index([domainId, createdAt])
+  @@index([status])
+  @@map("scans")
+}
+
+model ScanEvent {
+  id        String    @id @default(uuid()) @db.Uuid
+  scanId    String    @db.Uuid
+  scan      Scan      @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  type      String    @db.VarChar(40)
+  step      String?   @db.VarChar(40)
+  message   String    @db.Text
+  severity  String?   @db.VarChar(20)
+  metadata  Json?
+  createdAt DateTime  @default(now())
+
+  @@index([scanId, createdAt])
+  @@map("scan_events")
+}
+
+model Finding {
+  id          String          @id @default(uuid()) @db.Uuid
+  scanId      String          @db.Uuid
+  scan        Scan            @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  title       String          @db.VarChar(255)
+  severity    FindingSeverity @default(INFO)
+  status      FindingStatus   @default(OPEN)
+  tool        String          @db.VarChar(40)
+  cwe         String?         @db.VarChar(32)
+  url         String?
+  asset       String?         @db.VarChar(253)
+  description String?         @db.Text
+  evidence    String?         @db.Text
+  remediation String?         @db.Text
+  reproduction String?        @db.Text
+  aiPrompt    String?         @db.Text
+  raw         Json?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  evidences   Evidence[]
+  linksFrom   FindingLink[]   @relation("LinkFrom")
+  linksTo     FindingLink[]   @relation("LinkTo")
+
+  @@index([scanId, severity])
+  @@index([status])
+  @@map("findings")
+}
+
+/// Nó do grafo de ativos do scan (host, ip, porta, url, endpoint, param, tech).
+model Asset {
+  id        String    @id @default(uuid()) @db.Uuid
+  scanId    String    @db.Uuid
+  scan      Scan      @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  parentId  String?   @db.Uuid
+  type      AssetType
+  value     String    @db.VarChar(512)
+  metadata  Json?
+  createdAt DateTime  @default(now())
+
+  @@unique([scanId, type, value])
+  @@index([scanId, type])
+  @@index([scanId, parentId])
+  @@map("assets")
+}
+
+/// Saída normalizada de uma ferramenta (o "o que eu vi").
+model Observation {
+  id        String   @id @default(uuid()) @db.Uuid
+  scanId    String   @db.Uuid
+  scan      Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  assetId   String?  @db.Uuid
+  tool      String   @db.VarChar(40)
+  summary   String   @db.Text
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([scanId, tool])
+  @@map("observations")
+}
+
+/// Teste candidato proposto (pela regra ou pela IA) antes de executar.
+model Hypothesis {
+  id         String           @id @default(uuid()) @db.Uuid
+  scanId     String           @db.Uuid
+  scan       Scan             @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  assetId    String?          @db.Uuid
+  technique  String           @db.VarChar(80)
+  rationale  String           @db.Text
+  status     HypothesisStatus @default(PENDING)
+  confidence Int?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@index([scanId, status])
+  @@map("hypotheses")
+}
+
+/// Execução concreta de uma ferramenta/requisição (o "o que eu fiz").
+model TestRun {
+  id           String     @id @default(uuid()) @db.Uuid
+  scanId       String     @db.Uuid
+  scan         Scan       @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  hypothesisId String?    @db.Uuid
+  tool         String     @db.VarChar(40)
+  command      String?    @db.Text
+  args         Json?
+  status       TestStatus
+  exitCode     Int?
+  stdout       String?    @db.Text
+  stderr       String?    @db.Text
+  durationMs   Int?
+  startedAt    DateTime   @default(now())
+  finishedAt   DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@index([scanId, tool])
+  @@map("test_runs")
+}
+
+/// Prova reproduzível de um achado (request/response, saída, callback).
+model Evidence {
+  id        String       @id @default(uuid()) @db.Uuid
+  scanId    String       @db.Uuid
+  scan      Scan         @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  findingId String?      @db.Uuid
+  finding   Finding?     @relation(fields: [findingId], references: [id], onDelete: SetNull)
+  testRunId String?      @db.Uuid
+  kind      EvidenceKind
+  content   String       @db.Text
+  sha256    String       @db.VarChar(64)
+  createdAt DateTime     @default(now())
+
+  @@index([scanId])
+  @@index([findingId])
+  @@map("evidence")
+}
+
+/// Aresta entre achados: uma cadeia de exploração (A habilita B).
+model FindingLink {
+  id            String   @id @default(uuid()) @db.Uuid
+  scanId        String   @db.Uuid
+  scan          Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  fromFindingId String   @db.Uuid
+  fromFinding   Finding  @relation("LinkFrom", fields: [fromFindingId], references: [id], onDelete: Cascade)
+  toFindingId   String   @db.Uuid
+  toFinding     Finding  @relation("LinkTo", fields: [toFindingId], references: [id], onDelete: Cascade)
+  relation      String   @db.VarChar(40)
+  rationale     String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  @@unique([fromFindingId, toFindingId, relation])
+  @@index([scanId])
+  @@map("finding_links")
+}
+
+/// O que foi testado (e o que foi pulado) por técnica/ativo.
+model Coverage {
+  id        String   @id @default(uuid()) @db.Uuid
+  scanId    String   @db.Uuid
+  scan      Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  assetId   String?  @db.Uuid
+  technique String   @db.VarChar(80)
+  result    String   @db.VarChar(20)
+  reason    String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([scanId, result])
+  @@map("coverage")
+}

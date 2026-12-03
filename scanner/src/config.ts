@@ -61,6 +61,10 @@ export const config = {
   githubToken: process.env.GITHUB_TOKEN ?? "",
   /** crt.sh ligado por padrão; CRT_SH=false desliga a consulta externa. */
   crtSh: process.env.CRT_SH !== "false",
+  /** Token da API do WPScan (base de vulnerabilidades); sem ele só detecta versões. */
+  wpscanToken: process.env.WPSCAN_API_TOKEN ?? "",
+  /** URLs históricas (gau: Wayback/CommonCrawl/OTX); URLS_HISTORICAS=false desliga. */
+  urlsHistoricas: process.env.URLS_HISTORICAS !== "false",
 
   toolTimeoutMs: Number(process.env.SCAN_TOOL_TIMEOUT_MS ?? 300_000),
   maxConcurrent: Number(process.env.SCAN_MAX_CONCURRENT ?? 2),

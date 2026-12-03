@@ -79,5 +79,5 @@ function encerrarArvore(pid: number | undefined): void {
 
 /** Caminho do binário: permite override por env (imagem Kali). */
 export function binario(nome: string): string {
-  return process.env[`${nome.toUpperCase()}_BIN`] ?? nome
+  return process.env[`${nome.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_BIN`] ?? nome
 }

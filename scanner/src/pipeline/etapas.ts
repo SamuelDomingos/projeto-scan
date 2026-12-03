@@ -19,6 +19,9 @@ import { etapaCrawl, extrairEndpointsJs } from "./crawl"
 import { etapaDast } from "./dast"
 import { etapaDiscovery } from "./discovery"
 import { etapaFingerprint } from "./fingerprint"
+import { etapaInfra } from "./infra"
+import { etapaAnaliseEstatica, etapaHistorico } from "./superficie"
+import { etapaDescobertaProfunda, etapaScannersWeb } from "./web"
 import { etapaNuclei } from "./nuclei"
 import { etapaRecon } from "./recon"
 import { etapaCorrelacao } from "./correlacao"
@@ -75,6 +78,9 @@ export async function executarEtapas(ctx: Contexto): Promise<void> {
     await marcarEtapa(scanId, "fingerprint")
   }
 
+  // WAF, TLS e DNS/e-mail: precisam dos hosts vivos do fingerprint.
+  await etapaInfra(ctx)
+
   // Login sempre roda de novo: é barato e garante sessão para o resto.
   await etapaLogin(ctx)
   // Segunda conta (menor privilégio) para IDOR/autorização.
@@ -107,8 +113,11 @@ export async function executarEtapas(ctx: Contexto): Promise<void> {
       await registrarCoverage(scanId, "katana", "skipped", "retomada: crawl já concluído")
       await renovarSessao(ctx)
     } else {
+      // URLs históricas entram antes do crawl para alimentar discovery/nuclei.
+      await etapaHistorico(ctx)
       await etapaCrawl(ctx)
       await extrairEndpointsJs(ctx)
+      await etapaAnaliseEstatica(ctx)
       // O crawl pode ter seguido logout.php: garante sessão viva adiante.
       await renovarSessao(ctx)
       await marcarEtapa(scanId, "crawl")
@@ -142,6 +151,11 @@ export async function executarEtapas(ctx: Contexto): Promise<void> {
       await etapaNuclei(ctx)
       await marcarEtapa(scanId, "nuclei")
     }
+
+    // Descoberta recursiva e parâmetros ocultos alimentam checks e DAST.
+    if (intensidade === "standard" || intensidade === "aggressive") {
+      await etapaDescobertaProfunda(ctx)
+    }
   }
 
   // Formulários: GET vira URL com parâmetro; POST vira alvo com --data.
@@ -149,6 +163,9 @@ export async function executarEtapas(ctx: Contexto): Promise<void> {
   await renovarSessao(ctx)
   await etapaFormularios(ctx)
   await etapaChecks(ctx)
+  if (intensidade === "standard" || intensidade === "aggressive") {
+    await etapaScannersWeb(ctx)
+  }
   // Antes do DAST (nuclei pode ter demorado), sessão ainda vale?
   await renovarSessao(ctx)
   // Planejador IA lê grafo + cobertura e decide onde perseguir no DAST.

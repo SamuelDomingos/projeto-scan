@@ -40,6 +40,15 @@ export function montarPassadas(ctx: Contexto): Passada[] {
     // 3 URLs com `-tags cve -severity critical` levam ~232s. Lote de 10 com
     // timeout de 150s era sempre morto no meio — achados apareciam numa
     // rodada e sumiam na seguinte. Lote de 3 cabe no orçamento de 300s.
+    // Takeover de subdomínio e misconfig de DNS: templates próprios, leves.
+    {
+      rotulo: "takeover",
+      templates: ["http/takeovers/", "dns/"],
+      lote: 5,
+      maxUrls: 10,
+      timeout: 240_000,
+      severidade: "critical,high,medium",
+    },
     {
       rotulo: "cve-crit",
       tags: ["cve"],

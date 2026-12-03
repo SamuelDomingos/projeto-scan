@@ -84,6 +84,8 @@ export type Contexto = {
   arquivosPagos: string[]
   /** Endpoints de checkout/pagamento descobertos no bundle. */
   endpointsPagamento: string[]
+  /** WAF/CDN detectado (wafw00f) por host; orienta ritmo e payload. */
+  waf?: Map<string, string>
 }
 
 /** Limites de volume: mantêm a varredura dentro de orçamento e rate baixo. */
@@ -104,6 +106,19 @@ export const PORTAS_SENSIVEIS: Record<number, { severidade: Severidade; motivo: 
   9200: { severidade: "HIGH", motivo: "Elasticsearch exposto" },
   27017: { severidade: "CRITICAL", motivo: "MongoDB exposto na rede" },
 }
+
+/** Rotas típicas de API/spec/painel de dev: complementa a lista base no feroxbuster. */
+export const PALAVRAS_API = [
+  "api/v2", "api/v3", "api/swagger.json", "api/openapi.json", "api/health", "api/status",
+  "api/users", "api/user", "api/me", "api/admin", "api/config", "api/debug", "api/internal",
+  "v1", "v2", "v3", "v1/users", "v1/docs", "v2/docs", "v3/api-docs", "v2/api-docs",
+  "swagger/v1/swagger.json", "swagger-resources", "openapi.yaml", "openapi.yml", "redoc",
+  "graphiql", "playground", "graphql/schema", "rest", "rest/v1", "rpc", "jsonrpc",
+  "actuator/heapdump", "actuator/mappings", "actuator/beans", "actuator/configprops",
+  ".well-known/openid-configuration", ".well-known/jwks.json", "oauth/token", "auth/login",
+  "users", "accounts", "internal", "private", "staging", "test", "tmp", "old", "dev",
+  "_next/static", "_profiler", "telescope", "horizon", "debug/pprof", "trace", "env",
+]
 
 /** Wordlist pequena e fixa: nada de brute force, só caminhos comuns de exposição. */
 export const PALAVRAS_DISCOVERY = [

@@ -23,6 +23,20 @@ export const FERRAMENTAS_PERMITIDAS = [
   "dalfox",
   "commix",
   "chromium",
+  "testssl",
+  "wafw00f",
+  "dnsrecon",
+  "gau",
+  "retire",
+  "trufflehog",
+  "gitleaks",
+  "semgrep",
+  "osv-scanner",
+  "feroxbuster",
+  "arjun",
+  "nikto",
+  "wpscan",
+  "zaproxy",
 ] as const
 
 export type Ferramenta = (typeof FERRAMENTAS_PERMITIDAS)[number]
